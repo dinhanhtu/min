@@ -1,0 +1,15 @@
+/node_modules
+/.vscode
+/.idea
+.npm
+dist
+main.build.js
+.DS_Store
+package-lock.json
+yarn.lock
+.em-sdd
+/.serena
+/docs
+/.mcp.json
+/AGENTS.md
+/AGENTS.project.md
