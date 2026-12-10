@@ -10,7 +10,17 @@ Min is a fast, minimal browser that protects your privacy. It includes an interf
 - Password manager integration
 - Dark theme
 
-Download Min from the [releases page](https://github.com/minbrowser/min/releases), or learn more on the [website](https://minbrowser.org/).
+Download Min from the [releases page](https://github.com/dinhanhtu/min/releases), or learn more on the [website](https://minbrowser.org/).
+
+> **This is a fork of [minbrowser/min](https://github.com/minbrowser/min).** It was forked at upstream commit [`ef39979`](https://github.com/minbrowser/min/commit/ef39979f39a6cc6b578736d951eac7f5aa31db93) (v1.35.7 + 11 commits), which is tagged `forked-from-minbrowser-min`. Everything up to that tag is upstream history; everything after it is specific to this fork. Min is by [PalmerAL](https://github.com/PalmerAL) and contributors, and this fork keeps its Apache 2.0 license (`LICENSE.txt`).
+>
+> Changes in this fork:
+>
+> - Passkeys: choose which account to use when a site offers several
+> - Notification permission is remembered per site
+> - Optional auto-hiding toolbar (Settings)
+> - Optional vim keys for browsing, and vim editing in text fields with the current mode shown in the toolbar (Settings)
+> - Optional local grammar and spelling check in text fields, run offline with [Harper](https://writewithharper.com/) (Settings)
 
 [![Downloads][DownloadsBadge]][DownloadsUrl]
 [![Discord][DiscordBadge]][DiscordUrl]
@@ -33,7 +43,7 @@ Min is made possible by these sponsors:
 
 ## Installing
 
-You can find prebuilt binaries for Min [here](https://github.com/minbrowser/min/releases). Alternatively, skip to the section below for instructions on how to build Min directly from source.
+You can find prebuilt binaries for Min [here](https://github.com/dinhanhtu/min/releases). Alternatively, skip to the section below for instructions on how to build Min directly from source.
 
 ### Installation on Linux
 
@@ -111,5 +121,5 @@ If you're experiencing a bug or have a suggestion for how to improve Min, please
 
 [DiscordBadge]: https://img.shields.io/discord/764269005195968512.svg?label=Discord&logo=discord&logoColor=white
 [DiscordUrl]: https://discord.gg/bRpqjJ4
-[DownloadsBadge]: https://img.shields.io/github/downloads/minbrowser/min/total.svg
-[DownloadsUrl]: https://github.com/minbrowser/min/releases
+[DownloadsBadge]: https://img.shields.io/github/downloads/dinhanhtu/min/total.svg
+[DownloadsUrl]: https://github.com/dinhanhtu/min/releases

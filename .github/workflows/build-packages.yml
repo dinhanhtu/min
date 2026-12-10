@@ -1,5 +1,8 @@
 name: Build Package
-on: [workflow_dispatch]
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
 jobs:
   build:
     runs-on: ${{ matrix.os }}
@@ -57,3 +60,24 @@ jobs:
       with:
         name: ${{ matrix.artifact }}
         path: ${{ matrix.path }}
+
+  release:
+    # Only tag pushes publish; a manual run just leaves the artifacts for download.
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+    - uses: actions/checkout@v4
+    - uses: actions/download-artifact@v4
+      with:
+        path: packages
+        merge-multiple: true
+    - name: publish release
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: |
+        gh release create "$GITHUB_REF_NAME" packages/* \
+          --title "Min $GITHUB_REF_NAME" \
+          --notes-file .github/release-notes.md
