@@ -84,66 +84,57 @@ const userscripts = {
       }
     })
   },
+  // Resolves once the scripts are in memory. Pages restored at startup fire dom-ready before the async reads finish,
+  // so onPageLoad waits on this instead of seeing an empty list and silently skipping them.
+  ready: Promise.resolve(),
   loadScripts: function () {
-    userscripts.scripts = []
+    userscripts.ready = userscripts.readScripts().then(function (scripts) {
+      userscripts.scripts = scripts
+    })
+    return userscripts.ready
+  },
+  readScripts: async function () {
+    var files
+    try {
+      files = await fs.promises.readdir(userscripts.scriptDir)
+    } catch (err) {
+      userscripts.ensureDirectoryExists()
+      return []
+    }
 
-    fs.readdir(userscripts.scriptDir, function (err, files) {
-      if (err) {
-        userscripts.ensureDirectoryExists()
-        return
-      } else if (files.length === 0) {
-        return
+    var loaded = await Promise.all(files.filter(f => f.endsWith('.js')).map(async function (filename) {
+      var file
+      try {
+        file = await fs.promises.readFile(path.join(userscripts.scriptDir, filename), 'utf-8')
+      } catch (err) {
+        return null
+      }
+      if (!file) {
+        return null
       }
 
-      // store the scripts in memory
-      files.forEach(function (filename) {
-        if (filename.endsWith('.js')) {
-          fs.readFile(path.join(userscripts.scriptDir, filename), 'utf-8', function (err, file) {
-            if (err || !file) {
-              return
-            }
+      var domain = filename.slice(0, -3)
+      if (domain.startsWith('www.')) {
+        domain = domain.slice(4)
+      }
+      if (!domain) {
+        return null
+      }
 
-            var domain = filename.slice(0, -3)
-            if (domain.startsWith('www.')) {
-              domain = domain.slice(4)
-            }
-            if (!domain) {
-              return
-            }
-
-            var tampermonkeyFeatures = parseTampermonkeyFeatures(file)
-            if (tampermonkeyFeatures) {
-              var scriptName = tampermonkeyFeatures['name:local'] || tampermonkeyFeatures.name
-              if (scriptName) {
-                scriptName = scriptName[0]
-              } else {
-                scriptName = filename
-              }
-              userscripts.scripts.push({ options: tampermonkeyFeatures, content: file, name: scriptName })
-            } else {
-              // legacy script
-              if (domain === 'global') {
-                userscripts.scripts.push({
-                  options: {
-                    match: ['*']
-                  },
-                  content: file,
-                  name: filename
-                })
-              } else {
-                userscripts.scripts.push({
-                  options: {
-                    match: ['*://' + domain]
-                  },
-                  content: file,
-                  name: filename
-                })
-              }
-            }
-          })
-        }
-      })
-    })
+      var tampermonkeyFeatures = parseTampermonkeyFeatures(file)
+      if (tampermonkeyFeatures) {
+        var scriptName = tampermonkeyFeatures['name:local'] || tampermonkeyFeatures.name
+        scriptName = scriptName ? scriptName[0] : filename
+        return { options: tampermonkeyFeatures, content: file, name: scriptName }
+      }
+      // legacy script
+      return {
+        options: { match: [domain === 'global' ? '*' : '*://' + domain] },
+        content: file,
+        name: filename
+      }
+    }))
+    return loaded.filter(Boolean)
   },
   startDirWatcher: function () {
     userscripts.stopDirWatcher() // destroy any previous instance
@@ -183,12 +174,17 @@ const userscripts = {
     }
     webviews.callAsync(tabId, 'executeJavaScript', [script.content, false, null])
   },
-  onPageLoad: function (tabId) {
+  onPageLoad: async function (tabId) {
+    await userscripts.ready
     if (userscripts.scripts.length === 0) {
       return
     }
 
-    var src = tabs.get(tabId).url
+    var tab = tabs.get(tabId)
+    if (!tab) { // closed while the scripts were loading
+      return
+    }
+    var src = tab.url
 
     userscripts.getMatchingScripts(src).forEach(function (script) {
       // TODO run different types of scripts at the correct time
@@ -208,6 +204,7 @@ const userscripts = {
         userscripts.startDirWatcher()
       } else {
         userscripts.scripts = []
+        userscripts.ready = Promise.resolve()
         userscripts.stopDirWatcher()
       }
     })
