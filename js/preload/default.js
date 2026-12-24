@@ -14,6 +14,28 @@ function cloneEvent (e) {
   return JSON.stringify(obj)
 }
 
+// Userscripts share the page's world and CSP. They ask for a request with an event, the preload relays it to
+// main, and the marker tells them the relay exists. Only strings cross the world boundary in event details.
+document.addEventListener('DOMContentLoaded', function () {
+  document.documentElement.setAttribute('data-min-userscript-fetch', '1')
+})
+
+window.addEventListener('min-userscript-fetch', function (e) {
+  var req
+  try {
+    req = JSON.parse(e.detail)
+  } catch (err) {
+    return
+  }
+  ipc.invoke('userscriptFetch', req).catch(function (err) {
+    return { error: err.message }
+  }).then(function (out) {
+    window.dispatchEvent(new CustomEvent('min-userscript-fetch-result', {
+      detail: JSON.stringify(Object.assign({ id: req.id }, out))
+    }))
+  })
+})
+
 // workaround for Electron bug
 setTimeout(function () {
   /* Used for swipe gestures */
